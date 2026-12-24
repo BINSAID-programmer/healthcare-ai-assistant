@@ -1,0 +1,5 @@
+fastapi==0.99.1
+pydantic==1.10.22
+uvicorn==0.30.6
+pytest==8.3.4
+httpx==0.24.1
