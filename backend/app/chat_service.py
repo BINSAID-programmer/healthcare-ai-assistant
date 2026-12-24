@@ -4,6 +4,7 @@ from .safety import (
     GENERAL_DISCLAIMER,
     URGENT_MESSAGE
 )
+from .ai_service import generate_grounded_answer
 
 
 def answer_question(message):
@@ -28,20 +29,17 @@ def answer_question(message):
             "for personal medical concerns."
         )
     else:
-        passages = []
-
-        for doc in documents:
-            passages.append(
-                f"{doc['title']}\n"
-                f"{doc['content']}\n"
-                f"Source: {doc['publisher']} - {doc['url']}"
+        try:
+            answer = generate_grounded_answer(
+                message,
+                documents
             )
-
-        answer = (
-            "Relevant reference material:\n\n"
-            + "\n\n".join(passages)
-            + "\n\nThese references are not a diagnosis."
-        )
+        except Exception:
+            answer = (
+                "Our AI service is temporarily unavailable. "
+                "Please try again later or consult a "
+                "qualified healthcare professional."
+            )
 
     sources = [
         {
