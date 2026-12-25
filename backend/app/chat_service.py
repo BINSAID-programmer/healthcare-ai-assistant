@@ -1,10 +1,13 @@
+import logging
+
 from .retrieval import retrieve_documents
 from .safety import (
     screen_message,
-    GENERAL_DISCLAIMER,
-    URGENT_MESSAGE
+    GENERAL_DISCLAIMER
 )
 from .ai_service import generate_grounded_answer
+
+logger = logging.getLogger(__name__)
 
 
 def answer_question(message):
@@ -12,7 +15,7 @@ def answer_question(message):
 
     if safety["urgent"]:
         return {
-            "answer": URGENT_MESSAGE,
+            "answer": safety["message"],
             "evidence_found": False,
             "sources": [],
             "safety_flags": safety["flags"],
@@ -34,7 +37,10 @@ def answer_question(message):
                 message,
                 documents
             )
-        except Exception:
+        except Exception as error:
+            # Log the type only: messages may hold personal health details.
+            logger.error("AI service failed: %s", type(error).__name__)
+            documents = []
             answer = (
                 "Our AI service is temporarily unavailable. "
                 "Please try again later or consult a "

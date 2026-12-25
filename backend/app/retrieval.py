@@ -3,6 +3,20 @@ import re
 
 from .config import KNOWLEDGE_FILE
 
+# Common words that say nothing about the medical topic.
+STOPWORDS = set("""
+about after all also and any are because been before but can could did does
+explain for from get had has have help how into its just may medical more
+not one other our out please should some such tell than that the their them
+then there these they this topic unknown very was what when where which who
+why will with would you your
+ambayo gani hii hivi hiyo huo kama kwa kwenye lakini nini sana wake yake yangu
+""".split())
+
+
+def tokenize(text):
+    return set(re.findall(r"[a-z]{3,}", text.lower())) - STOPWORDS
+
 
 def load_documents():
     if not KNOWLEDGE_FILE.exists():
@@ -18,7 +32,7 @@ def load_documents():
 
 
 def retrieve_documents(query, limit=3):
-    tokens = set(re.findall(r"[a-zA-Z]{3,}", query.lower()))
+    tokens = tokenize(query)
 
     results = []
 
@@ -26,11 +40,9 @@ def retrieve_documents(query, limit=3):
         searchable = (
             doc.get("title", "") + " " +
             doc.get("content", "")
-        ).lower()
-
-        score = sum(
-            1 for token in tokens if token in searchable
         )
+
+        score = len(tokens & tokenize(searchable))
 
         if score:
             results.append((score, doc))
