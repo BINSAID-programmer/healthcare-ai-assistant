@@ -67,7 +67,8 @@ def test_gemini_failure_is_handled(monkeypatch):
 
     result = answer_question("Explain this test material")
 
-    assert result["evidence_found"] is True
+    assert result["evidence_found"] is False
+    assert result["sources"] == []
     assert "temporarily unavailable" in result["answer"]
 
 

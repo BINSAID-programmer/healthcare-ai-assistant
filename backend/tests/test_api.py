@@ -34,3 +34,17 @@ def test_urgent_message():
     )
     assert response.status_code == 200
     assert response.json()["safety_flags"]
+
+
+def test_extra_field_rejected():
+    response = client.post(
+        "/api/v1/chat",
+        json={"message": "hello there", "extra": 1}
+    )
+    assert response.status_code == 422
+
+
+def test_home_page():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
