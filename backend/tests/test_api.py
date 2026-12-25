@@ -42,3 +42,9 @@ def test_extra_field_rejected():
         json={"message": "hello there", "extra": 1}
     )
     assert response.status_code == 422
+
+
+def test_home_page():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]

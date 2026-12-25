@@ -12,6 +12,16 @@ through responsible artificial intelligence.
 
 Sprint 01 - Backend foundation.
 
+## Run
+
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Then open http://localhost:8000. Set `GEMINI_API_KEY` to enable AI answers.
+
 ## Technology
 
 - Python

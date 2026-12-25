@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from .config import (
     APP_NAME,
@@ -25,13 +28,12 @@ app.add_middleware(
 )
 
 
-@app.get("/")
+INDEX_FILE = Path(__file__).parent / "static" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
 def root():
-    return {
-        "name": APP_NAME,
-        "version": APP_VERSION,
-        "status": "running"
-    }
+    return FileResponse(INDEX_FILE)
 
 
 @app.get(f"{API_PREFIX}/health")

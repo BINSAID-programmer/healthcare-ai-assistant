@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Healthcare AI Assistant</title>
+<style>
+:root{--paper:#f6f1e7;--card:#fffdf8;--ink:#1f2a37;--navy:#14304f;--gold:#a8843c;--line:#ddd2bc;--muted:#6b6557;--alert:#8b1e1e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{background:var(--navy);color:#f6f1e7;border-bottom:3px double var(--gold);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:1.25rem;font-weight:600;letter-spacing:.02em}
+header p{margin:0;font-size:.82rem;color:#d8c99f;font-style:italic}
+button{font:inherit;cursor:pointer}
+#lang{background:none;border:1px solid var(--gold);color:#f6f1e7;border-radius:3px;padding:4px 12px;font-size:.85rem}
+main{flex:1;overflow-y:auto;padding:20px 16px}
+.column{max-width:720px;margin:0 auto}
+.msg{margin:0 0 16px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{margin-left:15%;background:var(--navy);border-color:var(--navy);color:#f6f1e7}
+.bot{border-top:3px solid var(--gold)}
+.urgent{border:2px solid var(--alert);color:var(--alert);font-weight:600}
+.sources{margin:10px 0 0;padding:10px 0 0 20px;border-top:1px solid var(--line);font-size:.9rem;white-space:normal}
+.sources a{color:var(--navy)}
+footer{border-top:1px solid var(--line);background:var(--card);padding:12px 16px}
+form{display:flex;gap:8px}
+textarea{flex:1;min-width:0;resize:none;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#send{background:var(--navy);color:#f6f1e7;border:1px solid var(--gold);border-radius:4px;padding:0 22px}
+#send:disabled{opacity:.5;cursor:wait}
+#disclaimer{margin:8px auto 0;font-size:.78rem;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Healthcare AI Assistant</h1><p id="tagline"></p></div>
+  <button id="lang" type="button"></button>
+</header>
+<main id="main"><div class="column" id="chat" aria-live="polite"><div class="msg bot" id="welcome"></div></div></main>
+<footer>
+  <div class="column">
+    <form id="form">
+      <textarea id="input" rows="2" maxlength="2000" required></textarea>
+      <button id="send" type="submit"></button>
+    </form>
+    <p id="disclaimer"></p>
+  </div>
+</footer>
+<script>
+const TEXT = {
+  en: {tagline:"Health information from reviewed sources", welcome:"Welcome. Ask a general health question.", placeholder:"Type your question…", send:"Ask", wait:"Searching…", error:"Something went wrong. Please try again. In an emergency call 112 (Tanzania) or go to the nearest hospital.", disclaimer:"General information only. It does not diagnose or replace a healthcare professional.", other:"Kiswahili"},
+  sw: {tagline:"Taarifa za afya kutoka vyanzo vilivyopitiwa", welcome:"Karibu. Uliza swali la jumla kuhusu afya.", placeholder:"Andika swali lako…", send:"Uliza", wait:"Inatafuta…", error:"Hitilafu imetokea. Jaribu tena. Kwa dharura piga 112 (Tanzania) au nenda hospitali iliyo karibu.", disclaimer:"Taarifa za jumla tu. Haitambui magonjwa wala kuchukua nafasi ya mtaalamu wa afya.", other:"English"}
+};
+const $ = id => document.getElementById(id);
+let lang = "en";
+function render(){
+  const t = TEXT[lang];
+  document.documentElement.lang = lang;
+  $("tagline").textContent = t.tagline;
+  $("welcome").textContent = t.welcome;
+  $("input").placeholder = t.placeholder;
+  $("send").textContent = t.send;
+  $("disclaimer").textContent = t.disclaimer;
+  $("lang").textContent = t.other;
+}
+// textContent only: answers and sources are never parsed as HTML.
+function add(kind, text){
+  const el = document.createElement("div");
+  el.className = "msg " + kind;
+  el.textContent = text;
+  $("chat").appendChild(el);
+  $("main").scrollTop = $("main").scrollHeight;
+  return el;
+}
+function addSources(el, sources){
+  if (!sources.length) return;
+  const list = document.createElement("ol");
+  list.className = "sources";
+  for (const s of sources){
+    const item = document.createElement("li");
+    const label = `${s.title}, ${s.publisher} (${s.reviewed_on})`;
+    const node = document.createElement(/^https?:\/\//i.test(s.url) ? "a" : "span");
+    if (node.tagName === "A"){ node.href = s.url; node.target = "_blank"; node.rel = "noopener noreferrer"; }
+    node.textContent = label;
+    item.appendChild(node);
+    list.appendChild(item);
+  }
+  el.appendChild(list);
+}
+$("lang").onclick = () => { lang = lang === "en" ? "sw" : "en"; render(); };
+$("input").onkeydown = e => {
+  if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("form").requestSubmit(); }
+};
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const message = $("input").value.trim();
+  if (message.length < 2 || $("send").disabled) return;
+  add("user", message);
+  $("input").value = "";
+  $("send").disabled = true;
+  const pending = add("bot", TEXT[lang].wait);
+  try {
+    const response = await fetch("/api/v1/chat", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({message})});
+    if (!response.ok) throw new Error(response.status);
+    const data = await response.json();
+    pending.textContent = data.answer;
+    if (data.safety_flags.length) pending.classList.add("urgent");
+    addSources(pending, data.sources);
+  } catch {
+    pending.textContent = TEXT[lang].error;
+  }
+  $("send").disabled = false;
+  $("main").scrollTop = $("main").scrollHeight;
+};
+render();
+</script>
+</body>
+</html>
